@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>حاسبة الاستثمار</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: "Tajawal", sans-serif;
+      background: #f5f7fa;
+      padding: 30px;
+      direction: rtl;
+    }
+    .container {
+      background: #fff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      max-width: 900px;
+      margin: auto;
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background: #0078d7;
+      color: #fff;
+    }
+    input[type="number"] {
+      width: 100px;
+      padding: 5px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      text-align: center;
+    }
+    .result {
+      margin-top: 20px;
+      font-size: 18px;
+      text-align: center;
+      color: #333;
+    }
+    canvas {
+      margin-top: 30px;
+    }
+    .charts {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-around;
+    }
+    .chart-box {
+      width: 400px;
+      margin: 20px;
+    }
+    .reset-btn {
+      background: #ff3b30;
+      color: #fff;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      display: block;
+      margin: 20px auto;
+    }
+    .reset-btn:hover {
+      background: #c62828;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>💰 حاسبة الاستثمار</h2>
+    <p>أدخل المبلغ الذي ترغب باستثماره في كل فرصة:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>الفرصة الاستثمارية</th>
+          <th>هامش الربح</th>
+          <th>نسبة المخاطرة</th>
+          <th>المبلغ المستثمر</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>البورصة القطرية</td>
+          <td>50%</td>
+          <td>70%</td>
+          <td><input type="number" id="بورصة" value="0" oninput="calculate()"></td>
+        </tr>
+        <tr>
+          <td>الذهب أو الفضة</td>
+          <td>15%</td>
+          <td>10%</td>
+          <td><input type="number" id="ذهب" value="0" oninput="calculate()"></td>
+        </tr>
+        <tr>
+          <td>مشروع تجاري محلي</td>
+          <td>50%</td>
+          <td>80%</td>
+          <td><input type="number" id="تجاري" value="0" oninput="calculate()"></td>
+        </tr>
+        <tr>
+          <td>استيراد وتسويق منتجات</td>
+          <td>20%</td>
+          <td>20%</td>
+          <td><input type="number" id="استيراد" value="0" oninput="calculate()"></td>
+        </tr>
+        <tr>
+          <td>مشروعات عقارية</td>
+          <td>12%</td>
+          <td>5%</td>
+          <td><input type="number" id="عقارات" value="0" oninput="calculate()"></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="result" id="result"></div>
+    <button class="reset-btn" onclick="resetInvestments()">🔄 إعادة ضبط القيم</button>
+    <div class="charts">
+      <div class="chart-box">
+        <canvas id="investmentChart"></canvas>
+      </div>
+      <div class="chart-box">
+        <canvas id="profitChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const data = {
+      "بورصة": { profit: 0.50, risk: 0.70 },
+      "ذهب": { profit: 0.15, risk: 0.10 },
+      "تجاري": { profit: 0.50, risk: 0.80 },
+      "استيراد": { profit: 0.20, risk: 0.20 },
+      "عقارات": { profit: 0.12, risk: 0.05 }
+    };
+
+    let pieChart, barChart;
+
+    // تحميل القيم من Local Storage عند فتح الصفحة
+    window.onload = function() {
+      for (let key in data) {
+        const savedValue = localStorage.getItem("investment_" + key);
+        if (savedValue !== null) {
+          document.getElementById(key).value = savedValue;
+        }
+      }
+      calculate();
+    };
+
+    function calculate() {
+      let totalInvestment = 0;
+      let totalProfit = 0;
+      let weightedRisk = 0;
+      let labels = [];
+      let amounts = [];
+      let profits = [];
+
+      for (let key in data) {
+        const amount = parseFloat(document.getElementById(key).value) || 0;
+        // حفظ القيمة في Local Storage
+        localStorage.setItem("investment_" + key, amount);
+
+        totalInvestment += amount;
+        totalProfit += amount * data[key].profit;
+        weightedRisk += amount * data[key].risk;
+        if (amount > 0) {
+          labels.push(key);
+          amounts.push(amount);
+          profits.push(amount * data[key].profit);
+        }
+      }
+
+      const avgRisk = totalInvestment > 0 ? (weightedRisk / totalInvestment) * 100 : 0;
+
+      document.getElementById("result").innerHTML = `
+        📊 إجمالي الاستثمار: ${totalInvestment.toLocaleString()} ريال<br>
+        💵 الأرباح المتوقعة: ${totalProfit.toLocaleString()} ريال<br>
+        ⚠️ متوسط نسبة المخاطرة: ${avgRisk.toFixed(1)}%
+      `;
+
+      // Pie chart لتوزيع الاستثمارات
+      if (pieChart) pieChart.destroy();
+      const ctxPie = document.getElementById("investmentChart").getContext("2d");
+      pieChart = new Chart(ctxPie, {
+        type: "pie",
+        data: {
+          labels: labels,
+          datasets: [{
+            data: amounts,
+            backgroundColor: ["#0078d7", "#f4b400", "#34a853", "#ff7043", "#9c27b0"]
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: "bottom" },
+            title: { display: true, text: "توزيع الاستثمارات" }
+          }
+        }
+      });
+
+      // Bar chart للأرباح المتوقعة
+      if (barChart) barChart.destroy();
+      const ctxBar = document.getElementById("profitChart").getContext("2d");
+      barChart = new Chart(ctxBar, {
+        type: "bar",
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "الأرباح المتوقعة (ريال)",
+            data: profits,
+            backgroundColor: "#34a853"
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            title: { display: true, text: "الأرباح المتوقعة لكل استثمار" }
+          },
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    }
+
+    function resetInvestments() {
+      for (let key in data) {
+        document.getElementById(key).value = 0;
+        localStorage.removeItem("investment_" + key);
+      }
+      calculate();
+    }
+  </script>
+</body>
+</html>
